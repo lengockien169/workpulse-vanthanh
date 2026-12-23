@@ -553,9 +553,13 @@ function renderMindmap() {
     const meta = document.createElement("div");
     meta.className = "meta";
     if (rootFlag) {
-      const c1 = document.createElement("span"); c1.className = "chip"; c1.textContent = `${allLeads().length} đệ tử`; meta.appendChild(c1);
-      const pct = prog.t ? Math.round((prog.d / prog.t) * 100) : 0;
-      const c2 = document.createElement("span"); c2.className = "chip"; c2.textContent = prog.t ? `${prog.d}/${prog.t} xong (${pct}%)` : "Chưa giao việc"; meta.appendChild(c2);
+      const c1 = document.createElement("span"); c1.className = "chip"; c1.textContent = `Quản lý ${allLeads().length} đệ tử`; meta.appendChild(c1);
+      if (prog.t > 0) {
+        const pct = Math.round((prog.d / prog.t) * 100);
+        const c2 = document.createElement("span"); c2.className = "chip"; c2.textContent = `Toàn môn: ${prog.d}/${prog.t} (${pct}%)`; meta.appendChild(c2);
+      } else {
+        const c2 = document.createElement("span"); c2.className = "chip"; c2.textContent = "Triển khai xuống dưới"; meta.appendChild(c2);
+      }
     } else if (leadFlag || memFlag) {
       if (prog.t > 0) {
         const pct = Math.round((prog.d / prog.t) * 100);
@@ -806,9 +810,8 @@ function addEmployee(askName = false) {
 
 function addTaskToSelected() {
   if (!sel || !board.nodes[sel] || isRoot(sel)) {
-    const staff = allStaff();
-    if (!staff.length) return addEmployee();
-    return addChild(staff[0].id);
+    toast("Văn Thánh Tiên Sinh là quản lý chung — hãy click chọn 1 trong 5 Đệ tử bên phải để giao việc!");
+    return;
   }
   addChild(sel);
 }
@@ -937,7 +940,7 @@ function updateSide() {
   const p = taskProgress(sel);
   const owner = ownerOf(sel);
   if (rootFlag) {
-    $("#sInfo").innerHTML = `<div><b>Tổng nhân sự:</b> ${allLeads().length} trụ cột · ${allStaff().length} nhân vật</div><div><b>Tiến độ việc:</b> ${p.d}/${p.t} xong (${p.t ? Math.round((p.d / p.t) * 100) : 0}%)</div>`;
+    $("#sInfo").innerHTML = `<div><b>Vai trò:</b> Quản lý chung — chỉ triển khai xuống dưới (${allLeads().length} đệ tử), không nhận việc cá nhân.</div><div><b>Tổng tiến độ toàn môn:</b> ${p.d}/${p.t} việc xong · ${p.doing} đang làm (${p.t ? Math.round((p.d / p.t) * 100) : 0}%)</div>`;
   } else if (personFlag) {
     $("#sInfo").innerHTML = `<div><b>Flow phụ trách:</b> ${esc(n.role || "—")}</div><div><b>Tiến độ:</b> ${p.d}/${p.t} việc xong · ${p.doing} đang làm</div>`;
   } else {

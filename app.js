@@ -553,12 +553,10 @@ function renderMindmap() {
     const meta = document.createElement("div");
     meta.className = "meta";
     if (rootFlag) {
-      const c1 = document.createElement("span"); c1.className = "chip"; c1.textContent = `Quản lý ${allLeads().length} đệ tử`; meta.appendChild(c1);
+      const c1 = document.createElement("span"); c1.className = "chip"; c1.textContent = `${allLeads().length} đệ tử`; meta.appendChild(c1);
       if (prog.t > 0) {
         const pct = Math.round((prog.d / prog.t) * 100);
-        const c2 = document.createElement("span"); c2.className = "chip"; c2.textContent = `Toàn môn: ${prog.d}/${prog.t} (${pct}%)`; meta.appendChild(c2);
-      } else {
-        const c2 = document.createElement("span"); c2.className = "chip"; c2.textContent = "Triển khai xuống dưới"; meta.appendChild(c2);
+        const c2 = document.createElement("span"); c2.className = "chip"; c2.textContent = `${prog.d}/${prog.t} xong (${pct}%)`; meta.appendChild(c2);
       }
     } else if (leadFlag || memFlag) {
       if (prog.t > 0) {
@@ -590,19 +588,21 @@ function renderMindmap() {
     if (n.note) { const cn = document.createElement("span"); cn.textContent = "📝"; cn.title = n.note; meta.appendChild(cn); }
     el.appendChild(meta);
 
-    // Thanh tiến độ đa đoạn (Xanh = Xong, Vàng = Đang làm, Xám = Chờ)
-    const pbar = document.createElement("div");
-    pbar.className = "pbar-multi";
-    if (personFlag) {
-      const wDone = prog.t ? (prog.d / prog.t) * 100 : 0;
-      const wDoing = prog.t ? (prog.doing / prog.t) * 100 : 0;
-      pbar.innerHTML = `<span class="seg-done" style="width:${wDone.toFixed(1)}%"></span><span class="seg-doing" style="width:${wDoing.toFixed(1)}%"></span>`;
-    } else {
-      const wDone = n.status === "done" ? 100 : 0;
-      const wDoing = n.status === "doing" ? 55 : 0;
-      pbar.innerHTML = `<span class="seg-done" style="width:${wDone}%"></span><span class="seg-doing" style="width:${wDoing}%"></span>`;
+    // Chỉ hiện thanh tiến độ đa đoạn khi đã có việc (hoặc trên thẻ Công việc) — thẻ Văn Thánh không nhận việc thì giữ gọn sạch!
+    if (!rootFlag && (!personFlag || prog.t > 0)) {
+      const pbar = document.createElement("div");
+      pbar.className = "pbar-multi";
+      if (personFlag) {
+        const wDone = prog.t ? (prog.d / prog.t) * 100 : 0;
+        const wDoing = prog.t ? (prog.doing / prog.t) * 100 : 0;
+        pbar.innerHTML = `<span class="seg-done" style="width:${wDone.toFixed(1)}%"></span><span class="seg-doing" style="width:${wDoing.toFixed(1)}%"></span>`;
+      } else {
+        const wDone = n.status === "done" ? 100 : 0;
+        const wDoing = n.status === "doing" ? 55 : 0;
+        pbar.innerHTML = `<span class="seg-done" style="width:${wDone}%"></span><span class="seg-doing" style="width:${wDoing}%"></span>`;
+      }
+      el.appendChild(pbar);
     }
-    el.appendChild(pbar);
 
     const qplus = document.createElement("button");
     qplus.className = "quick-plus";

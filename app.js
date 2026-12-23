@@ -1,5 +1,5 @@
 /* WorkPulse — Đại Đội Hình Kiếm Lai (Vô Danh Tiên Sinh -> 6 Trụ Cột -> 22 Thành Viên -> Đầu việc) */
-const LS_KEY = "workpulse_team_v8";
+const LS_KEY = "workpulse_team_v9";
 const STATUS = { todo: "Chưa làm", doing: "Đang làm", done: "Xong" };
 const ST_ORDER = ["todo", "doing", "done"];
 const COLORS = ["", "#0d9488", "#2563eb", "#7c3aed", "#db2777", "#ea580c", "#ca8a04", "#0284c7", "#475569"];
@@ -61,36 +61,36 @@ const KIEM_LAI_HAN_NAME = {
   "Trịnh Đại Phong": "剑来 郑大风 头像",
 };
 
-// Cấp 1 (Gốc): Văn Thánh Tiên Sinh -> Cấp 2: 5 Đệ Tử Đích Truyền Văn Thánh Nhất Mạch (triển khai ngang Trái -> Phải)
+// Cấp 1 (Gốc): Văn Thánh Tiên Sinh -> Cấp 2: 5 Đệ Tử Đích Truyền Văn Thánh (tất cả thẻ nền trắng đồng nhất, màu sắc chỉ dành cho tiến độ)
 const KIEM_LAI_ORG = [
   {
     name: "Thôi Sàm",
     role: "Đại Sư Huynh · Chiến Lược & Kế Hoạch",
-    color: "#ca8a04",
+    color: "",
     members: [],
   },
   {
     name: "Tả Hữu",
     role: "Nhị Sư Huynh · Kỷ Luật & Kiểm Duyệt",
-    color: "#2563eb",
+    color: "",
     members: [],
   },
   {
     name: "Tề Tĩnh Xuân",
     role: "Tam Sư Huynh · Nội Dung & Đào Tạo",
-    color: "#7c3aed",
+    color: "",
     members: [],
   },
   {
     name: "Lưu Thập Lục",
     role: "Tứ Sư Huynh · Vận Hành & Kỹ Thuật",
-    color: "#ea580c",
+    color: "",
     members: [],
   },
   {
     name: "Trần Bình An",
     role: "Tiểu Sư Đệ · Điều Hành & Tổng Điều Phối",
-    color: "#0d9488",
+    color: "",
     members: [],
   },
 ];
@@ -101,16 +101,16 @@ function newBoardData(rootText, withKiemLaiTeam = false) {
     [rid]: makeNode(rid, rootText || "Văn Thánh Tiên Sinh", null, 0, 0, {
       kind: "root",
       role: "Chưởng Môn · Tổng Quản Lý Cao Nhất",
-      color: "#0d9488",
+      color: "",
     }),
   };
   if (withKiemLaiTeam) {
     KIEM_LAI_ORG.forEach((lead, i) => {
       const lid = uid();
-      nodes[lid] = makeNode(lid, lead.name, rid, 300, (i - 2) * 96, {
+      nodes[lid] = makeNode(lid, lead.name, rid, 330, (i - 2) * 116, {
         kind: "lead",
         role: lead.role,
-        color: lead.color,
+        color: "",
       });
       nodes[rid].children.push(lid);
     });
@@ -437,6 +437,51 @@ function avatarHtmlSmall(n, col, size = 24) {
   return `<span class="emp-ava" style="width:${size}px; height:${size}px; font-size:10px; background:${col};">${init}</span>`;
 }
 
+function buildAvatarWithProgressRing(n, prog, isRootFlag, hasLate) {
+  const wrap = document.createElement("div");
+  wrap.className = "ava-ring-wrap";
+  const circ = 2 * Math.PI * 20;
+  const doneFrac = prog.t > 0 ? prog.d / prog.t : 0;
+  const activeFrac = prog.t > 0 ? (prog.d + prog.doing) / prog.t : 0;
+  const offActive = (circ * (1 - activeFrac)).toFixed(2);
+  const offDone = (circ * (1 - doneFrac)).toFixed(2);
+
+  wrap.innerHTML = `
+    <svg class="ava-ring-svg" viewBox="0 0 46 46">
+      <circle class="ava-ring-bg" cx="23" cy="23" r="20"></circle>
+      ${prog.doing > 0 ? `<circle class="ava-ring-doing" cx="23" cy="23" r="20" stroke-dasharray="${circ.toFixed(2)}" stroke-dashoffset="${offActive}"></circle>` : ""}
+      ${prog.d > 0 ? `<circle class="ava-ring-done" cx="23" cy="23" r="20" stroke-dasharray="${circ.toFixed(2)}" stroke-dashoffset="${offDone}"></circle>` : ""}
+    </svg>
+  `;
+  const av = document.createElement("span");
+  av.className = isRootFlag ? "root-ava" : "emp-ava";
+  fillAvatarBox(av, n, isRootFlag ? "文" : initialsOf(n.text), "");
+  wrap.appendChild(av);
+
+  const led = document.createElement("span");
+  led.className = "status-led" + (hasLate ? " late" : prog.doing > 0 ? " doing" : (prog.t > 0 && prog.d === prog.t) ? " done" : "");
+  led.title = hasLate ? "Có việc trễ hạn" : prog.doing > 0 ? `Đang làm ${prog.doing} việc` : (prog.t > 0 && prog.d === prog.t) ? "Đã hoàn thành hết" : "Chưa có việc đang chạy";
+  wrap.appendChild(led);
+  return wrap;
+}
+
+function firstDoingTaskOf(personId) {
+  const ds = descendants(personId);
+  for (const did of ds) {
+    const x = N(did);
+    if (x && !isPerson(did) && !x.children.length && x.status === "doing") return x;
+  }
+  return null;
+}
+
+function hasLateTaskUnder(personId) {
+  const today = todayStr();
+  return descendants(personId).some((did) => {
+    const x = N(did);
+    return x && !isPerson(did) && !x.children.length && x.due && x.due < today && x.status !== "done";
+  });
+}
+
 function renderMindmap() {
   world.querySelectorAll(".node").forEach((e) => e.remove());
   const vis = visibleIds();
@@ -448,38 +493,43 @@ function renderMindmap() {
     const rootFlag = isRoot(id);
     const leadFlag = isLead(id);
     const memFlag = isMember(id);
-    const col = branchColor(id);
+    const personFlag = rootFlag || leadFlag || memFlag;
+    const prog = taskProgress(id);
+    const hasLate = personFlag ? hasLateTaskUnder(id) : (!!(n.due && n.due < today && n.status !== "done"));
 
     const el = document.createElement("div");
     el.className = "node"
       + (rootFlag ? " root" : leadFlag ? " emp" : memFlag ? " member" : " st-" + n.status)
+      + (personFlag && prog.doing > 0 ? " has-doing" : "")
+      + (personFlag && prog.t > 0 && prog.d === prog.t ? " all-done" : "")
       + (id === sel ? " sel" : "")
       + (q && ((n.text || "").toLowerCase().includes(q) || (n.role || "").toLowerCase().includes(q)) ? " hit" : "");
     el.dataset.id = id;
     el.style.left = n.x + "px";
     el.style.top = n.y + "px";
-    el.style.setProperty("--bc", n.color || col);
 
     const head = document.createElement("div");
     head.className = "node-head";
-    if (rootFlag) {
-      const av = document.createElement("span");
-      av.className = "root-ava";
-      fillAvatarBox(av, n, "文", "");
-      head.appendChild(av);
-    } else if (leadFlag || memFlag) {
-      const av = document.createElement("span");
-      av.className = "emp-ava";
-      fillAvatarBox(av, n, initialsOf(n.text), n.color || col);
-      head.appendChild(av);
+    if (personFlag) {
+      head.appendChild(buildAvatarWithProgressRing(n, prog, rootFlag, hasLate));
+    } else {
+      // Nút vòng tròn trạng thái ngay trên thẻ công việc -> bấm 1 phát chuyển Chưa làm -> Đang làm -> Xong
+      const stBtn = document.createElement("button");
+      stBtn.className = "task-ring-btn st-" + n.status;
+      stBtn.textContent = n.status === "done" ? "✓" : n.status === "doing" ? "▶" : "";
+      stBtn.title = `Trạng thái: ${STATUS[n.status]} (bấm để đổi nhanh)`;
+      stBtn.addEventListener("mousedown", (e) => e.stopPropagation());
+      stBtn.addEventListener("click", (e) => { e.stopPropagation(); cycleStatus(id); });
+      head.appendChild(stBtn);
     }
+
     const titles = document.createElement("div");
     titles.className = "node-titles";
     const t = document.createElement("div");
     t.className = "txt";
     t.textContent = n.text || "(trống)";
     titles.appendChild(t);
-    if ((rootFlag || leadFlag || memFlag) && n.role) {
+    if (personFlag && n.role) {
       const rl = document.createElement("div");
       rl.className = "emp-role";
       rl.textContent = n.role;
@@ -488,66 +538,72 @@ function renderMindmap() {
     head.appendChild(titles);
     el.appendChild(head);
 
+    // Hiển thị ngay công việc đang làm trên thẻ Nhân vật để nhìn phát biết "Ai đang làm gì"
+    if (leadFlag || memFlag) {
+      const doingTask = firstDoingTaskOf(id);
+      if (doingTask) {
+        const dl = document.createElement("div");
+        dl.className = "now-doing-line";
+        dl.textContent = `▶ Đang làm: ${doingTask.text}`;
+        dl.title = doingTask.text;
+        el.appendChild(dl);
+      }
+    }
+
     const meta = document.createElement("div");
     meta.className = "meta";
     if (rootFlag) {
-      const staffCnt = allStaff().length;
-      const p = taskProgress(id);
-      const c1 = document.createElement("span"); c1.className = "chip"; c1.textContent = `${allLeads().length} trụ cột · ${staffCnt} nhân sự`; meta.appendChild(c1);
-      if (p.t) {
-        const c2 = document.createElement("span"); c2.className = "chip"; c2.textContent = `${p.d}/${p.t} việc xong`; meta.appendChild(c2);
-      }
-    } else if (leadFlag) {
-      const memCnt = n.children.filter((c) => isMember(c)).length;
-      const p = taskProgress(id);
-      if (memCnt) {
-        const cm = document.createElement("span"); cm.className = "chip"; cm.textContent = `${memCnt} thành viên`; meta.appendChild(cm);
-      }
-      if (p.t) {
-        const c = document.createElement("span"); c.className = "chip"; c.textContent = `${p.d}/${p.t} xong`; meta.appendChild(c);
-      }
-    } else if (memFlag) {
-      const p = taskProgress(id);
-      if (p.t) {
+      const c1 = document.createElement("span"); c1.className = "chip"; c1.textContent = `${allLeads().length} đệ tử`; meta.appendChild(c1);
+      const pct = prog.t ? Math.round((prog.d / prog.t) * 100) : 0;
+      const c2 = document.createElement("span"); c2.className = "chip"; c2.textContent = prog.t ? `${prog.d}/${prog.t} xong (${pct}%)` : "Chưa giao việc"; meta.appendChild(c2);
+    } else if (leadFlag || memFlag) {
+      if (prog.t > 0) {
+        const pct = Math.round((prog.d / prog.t) * 100);
         const c = document.createElement("span"); c.className = "chip";
-        c.textContent = `${p.d}/${p.t} xong` + (p.doing ? ` · ${p.doing} đang làm` : "");
+        c.textContent = `${prog.d}/${prog.t} xong (${pct}%)` + (prog.doing ? ` · ${prog.doing} đang làm` : "");
         meta.appendChild(c);
+      } else {
+        const c = document.createElement("span"); c.className = "chip"; c.textContent = "Rảnh · Chưa giao việc"; meta.appendChild(c);
+      }
+      if (hasLate) {
+        const cl = document.createElement("span"); cl.className = "chip late"; cl.textContent = "⚠ Có việc trễ"; meta.appendChild(cl);
       }
     } else {
-      if (n.status !== "todo" && !n.children.length) {
-        const c = document.createElement("span"); c.className = "chip st"; c.textContent = STATUS[n.status]; meta.appendChild(c);
-      }
+      const c = document.createElement("span"); c.className = "chip st";
+      c.style.background = n.status === "done" ? "#16a34a" : n.status === "doing" ? "#f59e0b" : "#94a3b8";
+      c.textContent = STATUS[n.status];
+      meta.appendChild(c);
       if (n.priority === "high" && n.status !== "done") {
-        const c = document.createElement("span"); c.className = "chip pr-high"; c.textContent = "Cao"; meta.appendChild(c);
-      }
-      if (n.children.length) {
-        const p = taskProgress(id);
-        const c = document.createElement("span"); c.className = "chip"; c.textContent = `${p.d}/${p.t} xong`; meta.appendChild(c);
+        const cp = document.createElement("span"); cp.className = "chip pr-high"; cp.textContent = "Ưu tiên Cao"; meta.appendChild(cp);
       }
       if (n.due) {
-        const c = document.createElement("span");
-        const late = n.due < today && n.status !== "done";
-        c.className = "chip" + (late ? " late" : "");
-        c.textContent = (late ? "⚠ " : "📅 ") + fmtDue(n.due);
-        meta.appendChild(c);
+        const cd = document.createElement("span");
+        cd.className = "chip" + (hasLate ? " late" : "");
+        cd.textContent = (hasLate ? "⚠ " : "📅 ") + fmtDue(n.due);
+        meta.appendChild(cd);
       }
     }
-    if (n.note) { const c = document.createElement("span"); c.textContent = "📝"; c.title = n.note; meta.appendChild(c); }
+    if (n.note) { const cn = document.createElement("span"); cn.textContent = "📝"; cn.title = n.note; meta.appendChild(cn); }
     el.appendChild(meta);
 
-    const prog = taskProgress(id);
-    if ((rootFlag || leadFlag || memFlag || n.children.length) && prog.t > 0) {
-      const bar = document.createElement("div"); bar.className = "pbar";
-      const fill = document.createElement("i");
-      fill.style.width = Math.round((prog.d / prog.t) * 100) + "%";
-      if ((leadFlag || memFlag) && col) fill.style.background = col;
-      bar.appendChild(fill); el.appendChild(bar);
+    // Thanh tiến độ đa đoạn (Xanh = Xong, Vàng = Đang làm, Xám = Chờ)
+    const pbar = document.createElement("div");
+    pbar.className = "pbar-multi";
+    if (personFlag) {
+      const wDone = prog.t ? (prog.d / prog.t) * 100 : 0;
+      const wDoing = prog.t ? (prog.doing / prog.t) * 100 : 0;
+      pbar.innerHTML = `<span class="seg-done" style="width:${wDone.toFixed(1)}%"></span><span class="seg-doing" style="width:${wDoing.toFixed(1)}%"></span>`;
+    } else {
+      const wDone = n.status === "done" ? 100 : 0;
+      const wDoing = n.status === "doing" ? 55 : 0;
+      pbar.innerHTML = `<span class="seg-done" style="width:${wDone}%"></span><span class="seg-doing" style="width:${wDoing}%"></span>`;
     }
+    el.appendChild(pbar);
 
     const qplus = document.createElement("button");
     qplus.className = "quick-plus";
     qplus.textContent = "+";
-    qplus.title = rootFlag ? "Thêm Trụ cột mới" : "Giao đầu việc / Thêm nhánh con";
+    qplus.title = rootFlag ? "Thêm Đệ tử mới" : "Giao đầu việc mới";
     qplus.addEventListener("mousedown", (e) => e.stopPropagation());
     qplus.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -577,8 +633,9 @@ function renderMindmap() {
   const staff = allStaff();
   const leaves = allLeafTasks();
   const done = leaves.filter((n) => n.status === "done").length;
+  const doing = leaves.filter((n) => n.status === "doing").length;
   const pct = leaves.length ? Math.round((done / leaves.length) * 100) : 0;
-  $("#mmStats").textContent = `${staff.length} nhân vật · ${leaves.length ? `${done}/${leaves.length} việc xong (${pct}%)` : "chưa giao việc"}`;
+  $("#mmStats").textContent = `${staff.length} đệ tử · ${leaves.length ? `${doing} đang làm · ${done}/${leaves.length} xong (${pct}%)` : "chưa giao việc"}`;
   $("#hint").style.display = staff.length ? "none" : "block";
 }
 
@@ -590,24 +647,31 @@ function drawEdges(vis) {
     if (!n || !n.parent) return;
     const p = N(n.parent), ps = sizes[p.id], cs = sizes[id];
     if (!ps || !cs) return;
+    // Màu đường dây nối phản ánh ĐÚNG trạng thái tiến độ công việc!
+    let cls = "edge-org";
+    if (!isPerson(id)) {
+      cls = n.status === "done" ? "edge-done" : n.status === "doing" ? "edge-doing" : "edge-todo";
+    } else {
+      const pr = taskProgress(id);
+      if (pr.doing > 0) cls = "edge-doing";
+      else if (pr.t > 0 && pr.d === pr.t) cls = "edge-done";
+    }
     if (isVert) {
-      // Nếu nối từ Gốc -> Trụ cột: nối từ đáy Gốc xuống đỉnh Trụ cột
-      // Nếu nối bên trong 1 cột Trụ cột -> Thành viên / Đầu việc: nối kiểu cây gọn gàng bên trái
       if (isRoot(p.id)) {
         const x1 = p.x + ps.w / 2, y1 = p.y + ps.h;
         const x2 = n.x + cs.w / 2, y2 = n.y;
         const my = (y1 + y2) / 2;
-        html += `<path d="M${x1},${y1} C${x1},${my} ${x2},${my} ${x2},${y2}" stroke="${branchColor(id)}"/>`;
+        html += `<path class="${cls}" d="M${x1},${y1} C${x1},${my} ${x2},${my} ${x2},${y2}"/>`;
       } else {
         const x1 = p.x + 16, y1 = p.y + ps.h;
         const x2 = n.x, y2 = n.y + cs.h / 2;
-        html += `<path d="M${x1},${y1} L${x1},${y2} L${x2},${y2}" stroke="${branchColor(id)}" stroke-opacity="0.7"/>`;
+        html += `<path class="${cls}" d="M${x1},${y1} L${x1},${y2} L${x2},${y2}"/>`;
       }
     } else {
       let x1, x2;
       if (n.x + cs.w / 2 >= p.x + ps.w / 2) { x1 = p.x + ps.w; x2 = n.x; } else { x1 = p.x; x2 = n.x + cs.w; }
       const y1 = p.y + ps.h / 2, y2 = n.y + cs.h / 2, mx = (x1 + x2) / 2;
-      html += `<path d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}" stroke="${branchColor(id)}"/>`;
+      html += `<path class="${cls}" d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}"/>`;
     }
   });
   edgesSvg.innerHTML = html;
@@ -725,11 +789,10 @@ function addEmployee(askName = false) {
     if (parts[1]) role = parts[1].trim();
   }
   snap();
-  const col = isAddingLead ? EMP_PALETTE[p.children.length % EMP_PALETTE.length] : (p.color || "#0d9488");
   const id = uid();
-  board.nodes[id] = makeNode(id, name, parentId, p.x + 220, p.y + 80, {
+  board.nodes[id] = makeNode(id, name, parentId, p.x + 330, p.y + 80, {
     kind: isAddingLead ? "lead" : "member",
-    color: col,
+    color: "",
     role,
   });
   p.children.push(id);

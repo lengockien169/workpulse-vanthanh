@@ -25,6 +25,7 @@ function makeNode(id, text, parent, x, y, extra = {}) {
     id, text, parent, children: [], x, y,
     kind: extra.kind || "task", // 'root' | 'lead' | 'member' | 'task'
     role: extra.role || "",
+    avatar: extra.avatar || "",
     status: extra.status || "todo",
     priority: extra.priority || "med",
     collapsed: false,
@@ -33,6 +34,32 @@ function makeNode(id, text, parent, x, y, extra = {}) {
     color: extra.color || "",
   };
 }
+
+// Bảng tên Hán tương ứng để nút "🔍 Tìm ảnh" ra đúng ảnh nhân vật Kiếm Lai nét đẹp nhất!
+const KIEM_LAI_HAN_NAME = {
+  "Văn Thánh Tiên Sinh": "剑来 老秀才 文圣 头像",
+  "Thôi Sàm": "剑来 崔瀺 头像",
+  "Thôi Đông Sơn": "剑来 崔东山 头像",
+  "Tống Tập Tân": "剑来 宋集薪 头像",
+  "Khương Thượng Chân": "剑来 姜尚真 头像",
+  "Tả Hữu": "剑来 左右 剑修 头像",
+  "Ninh Diêu": "剑来 宁姚 头像",
+  "Lưu Tiện Dương": "剑来 刘羡阳 头像",
+  "Tề Tĩnh Xuân": "剑来 齐静春 头像",
+  "Lâm Thủ Nhất": "剑来 林守一 头像",
+  "Lý Hoè": "剑来 李槐 头像",
+  "Lý Bảo Bình": "剑来 李宝瓶 头像",
+  "Triệu Diêu": "剑来 赵繇 头像",
+  "Lưu Thập Lục": "剑来 刘十六 头像",
+  "Trần Như Sơ": "剑来 陈如初 头像",
+  "Ngụy Bách": "剑来 魏檗 头像",
+  "Lục Chi": "剑来 陆芝 头像",
+  "Trần Bình An": "剑来 陈平安 头像",
+  "Bùi Tiền": "剑来 裴钱 头像",
+  "Trần Cảnh Thanh": "剑来 陈景清 头像",
+  "Chu Mễ Lạp": "剑来 朱敛 暖树 剑来 头像",
+  "Trịnh Đại Phong": "剑来 郑大风 头像",
+};
 
 // Cấp 1 (Gốc): Văn Thánh Tiên Sinh -> Cấp 2: 5 Đệ Tử Đích Truyền Văn Thánh Nhất Mạch -> Cấp 3: Nhân sự theo đúng mạch truyện
 const KIEM_LAI_ORG = [
@@ -134,6 +161,7 @@ function normalizeBoard(data) {
     if (!n.status) n.status = "todo";
     if (!n.priority) n.priority = "med";
     if (n.role == null) n.role = "";
+    if (n.avatar == null) n.avatar = "";
     if (!n.kind) {
       if (n.id === data.root) n.kind = "root";
       else if (n.parent === data.root) n.kind = "lead";
@@ -416,6 +444,29 @@ function toggleLayoutDir() {
   save();
 }
 
+function fillAvatarBox(el, n, fallbackText, bgColor) {
+  el.innerHTML = "";
+  if (bgColor) el.style.background = bgColor;
+  if (n && n.avatar) {
+    const img = document.createElement("img");
+    img.src = n.avatar;
+    img.alt = n.text || "";
+    img.referrerPolicy = "no-referrer";
+    img.onerror = () => { el.innerHTML = ""; el.textContent = fallbackText; };
+    el.appendChild(img);
+  } else {
+    el.textContent = fallbackText;
+  }
+}
+
+function avatarHtmlSmall(n, col, size = 24) {
+  const init = esc(initialsOf(n.text));
+  if (n.avatar) {
+    return `<span class="emp-ava" style="width:${size}px; height:${size}px; font-size:10px; background:${col};"><img src="${esc(n.avatar)}" referrerpolicy="no-referrer" alt="" onerror="this.remove();" /></span>`;
+  }
+  return `<span class="emp-ava" style="width:${size}px; height:${size}px; font-size:10px; background:${col};">${init}</span>`;
+}
+
 function renderMindmap() {
   world.querySelectorAll(".node").forEach((e) => e.remove());
   const vis = visibleIds();
@@ -444,13 +495,12 @@ function renderMindmap() {
     if (rootFlag) {
       const av = document.createElement("span");
       av.className = "root-ava";
-      av.textContent = "👑";
+      fillAvatarBox(av, n, "文", "");
       head.appendChild(av);
     } else if (leadFlag || memFlag) {
       const av = document.createElement("span");
       av.className = "emp-ava";
-      av.style.background = n.color || col;
-      av.textContent = initialsOf(n.text);
+      fillAvatarBox(av, n, initialsOf(n.text), n.color || col);
       head.appendChild(av);
     }
     const titles = document.createElement("div");
@@ -831,16 +881,22 @@ function updateSide() {
   const rootFlag = isRoot(sel), leadFlag = isLead(sel), memFlag = isMember(sel), personFlag = isPerson(sel);
   $("#sideTitle").textContent = rootFlag ? "👑 Quản Lý Cao Nhất" : leadFlag ? "🏛 Trụ Cột Bộ Phận" : memFlag ? "👤 Thành Viên" : "📌 Chi tiết Đầu việc";
   $("#sTextLbl").textContent = personFlag ? "Tên nhân vật" : "Nội dung công việc";
+  $("#sAvatarWrap").style.display = personFlag ? "block" : "none";
   $("#sRoleWrap").style.display = personFlag ? "block" : "none";
   $("#sStatusWrap").style.display = !personFlag ? "block" : "none";
   $("#sPrioWrap").style.display = !personFlag ? "block" : "none";
   $("#sDueWrap").style.display = !personFlag ? "block" : "none";
 
-  const tx = $("#sText"), rl = $("#sRole"), nt = $("#sNote"), du = $("#sDue");
+  const tx = $("#sText"), rl = $("#sRole"), nt = $("#sNote"), du = $("#sDue"), avIn = $("#sAvatarUrl");
   if (document.activeElement !== tx) tx.value = n.text || "";
   if (document.activeElement !== rl) rl.value = n.role || "";
   if (document.activeElement !== nt) nt.value = n.note || "";
   if (document.activeElement !== du) du.value = n.due || "";
+  if (avIn && document.activeElement !== avIn) avIn.value = (n.avatar && n.avatar.startsWith("data:")) ? "(Ảnh tải từ máy)" : (n.avatar || "");
+  const avaPrev = $("#sAvaPreview");
+  if (avaPrev && personFlag) {
+    fillAvatarBox(avaPrev, n, rootFlag ? "文" : initialsOf(n.text), n.color || branchColor(sel));
+  }
   document.querySelectorAll("#sStatus button").forEach((b) => b.classList.toggle("on", b.dataset.st === n.status));
   document.querySelectorAll("#sPrio button").forEach((b) => b.classList.toggle("on", b.dataset.pr === (n.priority || "med")));
   document.querySelectorAll("#sColors .sw").forEach((b) => b.classList.toggle("on", b.dataset.c === (n.color || "")));
@@ -892,6 +948,51 @@ bindLiveField("#sText", "text");
 bindLiveField("#sRole", "role");
 bindLiveField("#sNote", "note");
 
+// Cập nhật link ảnh đại diện từ mạng (dán URL https://...)
+$("#sAvatarUrl").addEventListener("change", (e) => {
+  const v = (e.target.value || "").trim();
+  if (v === "(Ảnh tải từ máy)") return;
+  setField("avatar", v);
+});
+
+// Chọn ảnh từ máy tính/điện thoại -> tự nén nhẹ 128x128 JPEG lưu bền vững trong bảng
+function pickAvatarFromDisk() {
+  $("#avaFileIn").click();
+}
+$("#avaFileIn").addEventListener("change", (e) => {
+  const f = e.target.files[0];
+  e.target.value = "";
+  if (!f || !board.nodes[sel]) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const sz = 128;
+      const cv = document.createElement("canvas");
+      cv.width = sz; cv.height = sz;
+      const ctx = cv.getContext("2d");
+      const side = Math.min(img.width, img.height);
+      const sx = (img.width - side) / 2;
+      const sy = (img.height - side) / 2;
+      ctx.drawImage(img, sx, sy, side, side, 0, 0, sz, sz);
+      const dataUrl = cv.toDataURL("image/jpeg", 0.82);
+      setField("avatar", dataUrl);
+      toast("✓ Đã cập nhật ảnh đại diện!");
+    };
+    img.src = reader.result;
+  };
+  reader.readAsDataURL(f);
+});
+
+// Mở Google Images tìm đúng nhân vật Kiếm Lai để copy link ảnh cực nhanh
+function searchCharacterAvatar() {
+  const n = board.nodes[sel];
+  if (!n) return;
+  const q = KIEM_LAI_HAN_NAME[n.text] || `剑来 ${n.text} 动漫 头像`;
+  window.open("https://www.google.com/search?tbm=isch&q=" + encodeURIComponent(q), "_blank", "noopener");
+  toast("Bấm chuột phải vào ảnh ưng ý → 'Sao chép địa chỉ hình ảnh' rồi dán vào ô Link ảnh!");
+}
+
 /* ==========================================================
    GÓC NHÌN 2: DASHBOARD TỔNG QUAN ĐỘI NGŨ
    ========================================================== */
@@ -937,7 +1038,7 @@ function renderDashboard() {
       <div class="branch-row" onclick="jumpToNode('${e.id}')">
         <div class="branch-top">
           <span style="display:flex; align-items:center; gap:8px;">
-            <span class="emp-ava" style="width:24px; height:24px; font-size:10.5px; background:${col};">${esc(initialsOf(e.text))}</span>
+            ${avatarHtmlSmall(e, col, 28)}
             <span>${esc(e.text)} <span class="muted" style="font-weight:500; font-size:11.5px;">· ${esc(e.role)} (${memCnt} người)</span></span>
           </span>
           <span class="muted sm-txt">${p.t ? `${p.d}/${p.t} xong (${bp}%)` : "Chưa giao việc"}</span>

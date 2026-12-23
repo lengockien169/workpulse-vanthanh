@@ -1,35 +1,52 @@
 :root {
-  --bg: #f4f6fa;
-  --panel: #ffffff;
-  --panel-alt: #f8fafc;
-  --line: #dfe4ec;
-  --text: #1e293b;
-  --muted: #64748b;
-  --accent: #0d9488;
-  --accent-soft: rgba(13, 148, 136, 0.12);
-  --todo: #94a3b8;
-  --doing: #f59e0b;
-  --done: #16a34a;
-  --danger: #dc2626;
-  --dot: #d5dbe5;
-  --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+  /* Bản Sáng: Bạch Ngọc Tiên Cảnh (Giấy tuyên · Ngọc bích · Kim tuyến) */
+  --bg: #f3f6f9;
+  --bg-grad: radial-gradient(circle at 14% 12%, rgba(230, 184, 92, 0.14), transparent 38%),
+             radial-gradient(circle at 86% 18%, rgba(45, 212, 191, 0.13), transparent 42%),
+             linear-gradient(180deg, #f7f9fc 0%, #eef3f8 100%);
+  --panel: rgba(255, 255, 255, 0.94);
+  --panel-alt: #f4f7fb;
+  --line: #d6e0ec;
+  --gold: #c28e2c;
+  --gold-soft: rgba(194, 142, 44, 0.14);
+  --seal: #b9382c;
+  --text: #1f2a3a;
+  --muted: #607087;
+  --accent: #1d8a7e;
+  --accent-soft: rgba(29, 138, 126, 0.12);
+  --todo: #8b9bb0;
+  --doing: #d97706;
+  --done: #15803d;
+  --danger: #c8322b;
+  --dot: rgba(120, 145, 175, 0.28);
+  --shadow: 0 4px 16px rgba(31, 48, 74, 0.08);
+  --font-serif: Georgia, "Times New Roman", "Noto Serif", serif;
 }
 
 body.dark {
-  --bg: #0f131a;
-  --panel: #171c26;
-  --panel-alt: #1d2432;
-  --line: #2a3345;
-  --text: #e2e8f0;
-  --muted: #94a3b8;
-  --dot: #262f40;
-  --shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  /* Bản Tối: Huyền Mặc Kiếm Tôn (Mực đêm · Kim sa · Ngọc lam) */
+  --bg: #0c1018;
+  --bg-grad: radial-gradient(circle at 18% 12%, rgba(230, 184, 92, 0.10), transparent 40%),
+             radial-gradient(circle at 84% 22%, rgba(45, 212, 191, 0.09), transparent 42%),
+             linear-gradient(180deg, #0b0f17 0%, #111827 100%);
+  --panel: rgba(22, 28, 40, 0.94);
+  --panel-alt: #1a2233;
+  --line: #2b374d;
+  --gold: #e6b85c;
+  --gold-soft: rgba(230, 184, 92, 0.14);
+  --seal: #d64538;
+  --text: #efe9dc;
+  --muted: #98a6bd;
+  --accent: #2dd4bf;
+  --accent-soft: rgba(45, 212, 191, 0.13);
+  --dot: rgba(230, 184, 92, 0.16);
+  --shadow: 0 6px 22px rgba(0, 0, 0, 0.42);
 }
 
 * { box-sizing: border-box; }
 html, body {
   margin: 0; height: 100%; overflow: hidden;
-  background: var(--bg); color: var(--text);
+  background: var(--bg-grad); color: var(--text);
   font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
 }
 
@@ -69,8 +86,13 @@ select:focus, input:focus, textarea:focus { border-color: var(--accent); }
   position: relative; z-index: 20;
 }
 .tb-left, .tb-right { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.brand { display: flex; align-items: center; gap: 7px; font-weight: 800; font-size: 14.5px; margin-right: 4px; }
-.brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 15px; margin-right: 4px; font-family: var(--font-serif); letter-spacing: .02em; }
+.brand-dot {
+  width: 24px; height: 24px; border-radius: 6px; background: var(--seal); color: #fff6e5;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800;
+  box-shadow: 0 2px 8px rgba(185, 56, 44, 0.35);
+}
+.brand-dot::after { content: "文"; }
 .board-sel { max-width: 170px; font-weight: 600; }
 .search-in { width: 150px; }
 .saved-badge { font-size: 11.5px; color: var(--accent); opacity: 0; transition: opacity .25s; white-space: nowrap; }
@@ -197,48 +219,69 @@ select:focus, input:focus, textarea:focus { border-color: var(--accent); }
 .node.st-done { --sc: var(--done); }
 .node.st-done > .node-head .txt { color: var(--muted); text-decoration: line-through; }
 
-/* Gốc: Quản lý / Tiên sinh */
+/* Gốc: Quản lý / Văn Thánh Tiên Sinh */
 .node.root {
-  min-width: 190px;
+  min-width: 220px;
   padding: 13px 18px;
   border-width: 2px;
-  border-color: var(--accent);
-  border-left: 6px solid var(--accent);
-  background: linear-gradient(135deg, var(--panel), var(--accent-soft));
+  border-color: var(--gold);
+  border-left: 6px solid var(--gold);
+  background: linear-gradient(135deg, var(--panel), var(--gold-soft));
+  box-shadow: 0 6px 24px rgba(194, 142, 44, 0.22), var(--shadow);
 }
-.node.root .txt { font-size: 15.5px; font-weight: 800; }
+.node.root .txt { font-size: 16.5px; font-weight: 800; font-family: var(--font-serif); }
 
-/* Cấp 1: Trụ cột / Trưởng nhóm */
+/* Cấp 1: Trụ cột / Đệ tử đích truyền */
 .node.emp {
-  min-width: 205px;
+  min-width: 215px;
   padding: 10px 14px 9px;
   border-width: 1.8px;
+  border-color: color-mix(in srgb, var(--bc, var(--gold)) 52%, var(--line));
   border-left-width: 5px;
-  border-left-color: var(--bc, var(--accent));
+  border-left-color: var(--bc, var(--gold));
+  background: linear-gradient(135deg, var(--panel), color-mix(in srgb, var(--bc, var(--accent)) 7%, transparent));
 }
-.node.emp .txt { font-size: 14px; font-weight: 700; }
+.node.emp .txt { font-size: 14.5px; font-weight: 700; font-family: var(--font-serif); }
 
 /* Cấp 2: Thành viên dưới trướng Trụ cột */
 .node.member {
-  min-width: 195px;
+  min-width: 200px;
   padding: 8px 12px 7px;
   border-width: 1.5px;
   border-left-width: 4px;
   border-left-color: var(--bc, var(--accent));
 }
-.node.member .txt { font-size: 13.5px; font-weight: 600; }
-.node.member .emp-ava { width: 25px; height: 25px; font-size: 11px; }
-.node-head { display: flex; align-items: center; gap: 9px; }
+.node.member .txt { font-size: 13.5px; font-weight: 600; font-family: var(--font-serif); }
+.node.member .emp-ava { width: 32px; height: 32px; font-size: 11px; }
+.node-head { display: flex; align-items: center; gap: 10px; }
 .emp-ava {
-  width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;
+  width: 38px; height: 38px; border-radius: 50%; flex-shrink: 0; overflow: hidden;
   display: inline-flex; align-items: center; justify-content: center;
-  font-weight: 800; font-size: 12.5px; color: #fff; background: var(--accent);
+  font-weight: 800; font-size: 13px; color: #fff; background: var(--accent);
+  border: 2px solid color-mix(in srgb, var(--gold) 65%, #fff);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
 }
 .root-ava {
-  width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0;
+  width: 46px; height: 46px; border-radius: 50%; flex-shrink: 0; overflow: hidden;
   display: inline-flex; align-items: center; justify-content: center;
-  font-size: 17px; background: var(--accent); color: #fff;
+  font-size: 20px; background: linear-gradient(135deg, var(--gold), #9a6919); color: #fff;
+  border: 2.5px solid var(--gold);
+  box-shadow: 0 0 0 3px var(--gold-soft), 0 4px 12px rgba(194, 142, 44, 0.3);
 }
+.emp-ava img, .root-ava img, .ava-preview img {
+  width: 100%; height: 100%; object-fit: cover; display: block;
+}
+.ava-editor {
+  display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+  border-radius: 10px; background: var(--panel-alt); border: 1px solid var(--line);
+}
+.ava-preview {
+  width: 48px; height: 48px; border-radius: 50%; flex-shrink: 0; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 15px; color: #fff; background: var(--gold);
+  border: 2px solid var(--gold);
+}
+.ava-controls { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
 .node-titles { min-width: 0; flex: 1; }
 .emp-role { font-size: 11px; color: var(--muted); margin-top: 1px; }
 .quick-plus {

@@ -84,6 +84,20 @@
           <h3 id="sideTitle">Chi tiết</h3>
           <button class="btn sm mobile-only" onclick="toggleSideMobile()">✕</button>
         </div>
+        <div class="fld" id="sAvatarWrap" style="display:none;">
+          <label>Ảnh đại diện (Link mạng hoặc từ máy)</label>
+          <div class="ava-editor">
+            <div id="sAvaPreview" class="ava-preview"></div>
+            <div class="ava-controls">
+              <input id="sAvatarUrl" type="text" placeholder="Dán link ảnh https://..." style="padding:5px 7px; font-size:12px;" />
+              <div class="row" style="gap:4px;">
+                <button type="button" class="btn sm" onclick="pickAvatarFromDisk()" title="Chọn ảnh từ máy (tự nén nhẹ)">📷 Từ máy</button>
+                <button type="button" class="btn sm" onclick="searchCharacterAvatar()" title="Mở Google Hình ảnh tìm đúng nhân vật Kiếm Lai này">🔍 Tìm ảnh</button>
+                <button type="button" class="btn sm" onclick="setField('avatar','')" title="Xóa ảnh đại diện">✕</button>
+              </div>
+            </div>
+          </div>
+        </div>
         <div class="fld">
           <label id="sTextLbl">Tên / Nội dung</label>
           <textarea id="sText" rows="2"></textarea>
@@ -266,6 +280,7 @@
   </div>
 
   <input id="fileIn" type="file" accept=".json,application/json" style="display:none" />
+  <input id="avaFileIn" type="file" accept="image/*" style="display:none" />
   <div id="toast"></div>
   <script src="./app.js"></script>
 </body>

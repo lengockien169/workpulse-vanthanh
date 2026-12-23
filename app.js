@@ -61,6 +61,16 @@ const KIEM_LAI_HAN_NAME = {
   "Trịnh Đại Phong": "剑来 郑大风 头像",
 };
 
+// Ảnh đại diện mặc định cho Văn Thánh Tiên Sinh & 5 Đệ Tử (lưu sẵn tại ./avatars/ trên Cloudflare CDN)
+const KIEM_LAI_DEFAULT_AVATARS = {
+  "Văn Thánh Tiên Sinh": "./avatars/van_thanh.jpg",
+  "Thôi Sàm": "./avatars/thoi_sam.jpg",
+  "Tả Hữu": "./avatars/ta_huu.jpg",
+  "Tề Tĩnh Xuân": "./avatars/te_tinh_xuan.jpg",
+  "Lưu Thập Lục": "./avatars/luu_thap_luc.jpg",
+  "Trần Bình An": "./avatars/tran_binh_an.jpg",
+};
+
 // Cấp 1 (Gốc): Văn Thánh Tiên Sinh -> Cấp 2: 5 Đệ Tử Đích Truyền Văn Thánh (tất cả thẻ nền trắng đồng nhất, màu sắc chỉ dành cho tiến độ)
 const KIEM_LAI_ORG = [
   {
@@ -97,10 +107,12 @@ const KIEM_LAI_ORG = [
 
 function newBoardData(rootText, withKiemLaiTeam = false) {
   const rid = uid();
+  const rName = rootText || "Văn Thánh Tiên Sinh";
   const nodes = {
-    [rid]: makeNode(rid, rootText || "Văn Thánh Tiên Sinh", null, 0, 0, {
+    [rid]: makeNode(rid, rName, null, 0, 0, {
       kind: "root",
       role: "Chưởng Môn · Tổng Quản Lý Cao Nhất",
+      avatar: KIEM_LAI_DEFAULT_AVATARS[rName] || "",
       color: "",
     }),
   };
@@ -110,6 +122,7 @@ function newBoardData(rootText, withKiemLaiTeam = false) {
       nodes[lid] = makeNode(lid, lead.name, rid, 330, (i - 2) * 116, {
         kind: "lead",
         role: lead.role,
+        avatar: KIEM_LAI_DEFAULT_AVATARS[lead.name] || "",
         color: "",
       });
       nodes[rid].children.push(lid);
@@ -132,6 +145,9 @@ function normalizeBoard(data) {
     if (!n.priority) n.priority = "med";
     if (n.role == null) n.role = "";
     if (n.avatar == null) n.avatar = "";
+    if (!n.avatar && !n.avatarCleared && KIEM_LAI_DEFAULT_AVATARS[n.text]) {
+      n.avatar = KIEM_LAI_DEFAULT_AVATARS[n.text];
+    }
     if (!n.kind) {
       if (n.id === data.root) n.kind = "root";
       else if (n.parent === data.root) n.kind = "lead";
@@ -880,6 +896,7 @@ function cycleStatus(id) {
 function setField(field, value) {
   const n = board.nodes[sel]; if (!n || n[field] === value) return;
   snap(); n[field] = value;
+  if (field === "avatar") n.avatarCleared = !value;
   if (field === "text" || field === "role") relayout(); else renderMindmap();
   save();
 }

@@ -1,5 +1,5 @@
 /* WorkPulse — Đại Đội Hình Kiếm Lai (Vô Danh Tiên Sinh -> 6 Trụ Cột -> 22 Thành Viên -> Đầu việc) */
-const LS_KEY = "workpulse_team_v7";
+const LS_KEY = "workpulse_team_v8";
 const STATUS = { todo: "Chưa làm", doing: "Đang làm", done: "Xong" };
 const ST_ORDER = ["todo", "doing", "done"];
 const COLORS = ["", "#0d9488", "#2563eb", "#7c3aed", "#db2777", "#ea580c", "#ca8a04", "#0284c7", "#475569"];
@@ -61,58 +61,37 @@ const KIEM_LAI_HAN_NAME = {
   "Trịnh Đại Phong": "剑来 郑大风 头像",
 };
 
-// Cấp 1 (Gốc): Văn Thánh Tiên Sinh -> Cấp 2: 5 Đệ Tử Đích Truyền Văn Thánh Nhất Mạch -> Cấp 3: Nhân sự theo đúng mạch truyện
+// Cấp 1 (Gốc): Văn Thánh Tiên Sinh -> Cấp 2: 5 Đệ Tử Đích Truyền Văn Thánh Nhất Mạch (triển khai ngang Trái -> Phải)
 const KIEM_LAI_ORG = [
   {
     name: "Thôi Sàm",
-    role: "Đại Sư Huynh · Giám Đốc Chiến Lược & Kế Hoạch",
+    role: "Đại Sư Huynh · Chiến Lược & Kế Hoạch",
     color: "#ca8a04",
-    members: [
-      { name: "Thôi Đông Sơn", role: "Quân Sư · Ý tưởng, Hook & Chiến dịch" },
-      { name: "Tống Tập Tân", role: "Nghiên cứu thị trường & Định hướng kênh" },
-      { name: "Khương Thượng Chân", role: "Phân tích chỉ số & Tăng trưởng" },
-    ],
+    members: [],
   },
   {
     name: "Tả Hữu",
-    role: "Nhị Sư Huynh · Giám Đốc Kỷ Luật & Kiểm Duyệt",
+    role: "Nhị Sư Huynh · Kỷ Luật & Kiểm Duyệt",
     color: "#2563eb",
-    members: [
-      { name: "Ninh Diêu", role: "Kiếm Tiên · Kiểm duyệt chất lượng đầu ra" },
-      { name: "Lưu Tiện Dương", role: "Kiểm tra kỹ thuật, Khung hình & Chuẩn file" },
-    ],
+    members: [],
   },
   {
     name: "Tề Tĩnh Xuân",
-    role: "Tam Sư Huynh · Giám Đốc Nội Dung & Đào Tạo",
+    role: "Tam Sư Huynh · Nội Dung & Đào Tạo",
     color: "#7c3aed",
-    members: [
-      { name: "Lâm Thủ Nhất", role: "Dịch thuật & Chuẩn hóa thuật ngữ" },
-      { name: "Lý Hoè", role: "Lồng tiếng & Kịch bản thoại" },
-      { name: "Lý Bảo Bình", role: "Chọn nhạc & Cảm xúc âm thanh" },
-      { name: "Triệu Diêu", role: "Biên soạn tài liệu & Kho tri thức" },
-    ],
+    members: [],
   },
   {
     name: "Lưu Thập Lục",
-    role: "Tứ Sư Huynh · Giám Đốc Vận Hành & Kỹ Thuật",
+    role: "Tứ Sư Huynh · Vận Hành & Kỹ Thuật",
     color: "#ea580c",
-    members: [
-      { name: "Trần Như Sơ", role: "Editor · Cắt ghép & Dựng video chính" },
-      { name: "Ngụy Bách", role: "Kỹ xảo, Hiệu ứng & Chỉnh màu" },
-      { name: "Lục Chi", role: "Quản lý kho raw & Hạ tầng lưu trữ" },
-    ],
+    members: [],
   },
   {
     name: "Trần Bình An",
-    role: "Tiểu Sư Đệ · Giám Đốc Điều Hành (COO) & Tổng Điều Phối",
+    role: "Tiểu Sư Đệ · Điều Hành & Tổng Điều Phối",
     color: "#0d9488",
-    members: [
-      { name: "Bùi Tiền", role: "Thiết kế Thumbnail & Triển khai nhanh" },
-      { name: "Trần Cảnh Thanh", role: "Biên đạo Nội dung & Tiêu đề" },
-      { name: "Chu Mễ Lạp", role: "Quản lý lịch trình, Sổ sách & Tiến độ" },
-      { name: "Trịnh Đại Phong", role: "Đăng kênh, Lịch phát sóng & SEO" },
-    ],
+    members: [],
   },
 ];
 
@@ -128,26 +107,17 @@ function newBoardData(rootText, withKiemLaiTeam = false) {
   if (withKiemLaiTeam) {
     KIEM_LAI_ORG.forEach((lead, i) => {
       const lid = uid();
-      nodes[lid] = makeNode(lid, lead.name, rid, (i - 2.5) * 260, 140, {
+      nodes[lid] = makeNode(lid, lead.name, rid, 300, (i - 2) * 96, {
         kind: "lead",
         role: lead.role,
         color: lead.color,
       });
       nodes[rid].children.push(lid);
-      (lead.members || []).forEach((m, j) => {
-        const mid = uid();
-        nodes[mid] = makeNode(mid, m.name, lid, (i - 2.5) * 260, 240 + j * 86, {
-          kind: "member",
-          role: m.role,
-          color: lead.color,
-        });
-        nodes[lid].children.push(mid);
-      });
     });
   }
   return {
     root: rid,
-    layoutDir: "vertical",
+    layoutDir: "horizontal",
     nodes,
     view: null,
   };
@@ -155,7 +125,7 @@ function newBoardData(rootText, withKiemLaiTeam = false) {
 
 function normalizeBoard(data) {
   if (!data || !data.root || !data.nodes || !data.nodes[data.root]) return newBoardData("Văn Thánh Tiên Sinh", true);
-  if (!data.layoutDir) data.layoutDir = "vertical";
+  if (!data.layoutDir) data.layoutDir = "horizontal";
   Object.values(data.nodes).forEach((n) => {
     if (!Array.isArray(n.children)) n.children = [];
     if (!n.status) n.status = "todo";

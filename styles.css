@@ -20,7 +20,8 @@
   --danger: #c8322b;
   --dot: rgba(120, 145, 175, 0.28);
   --shadow: 0 4px 16px rgba(31, 48, 74, 0.08);
-  --font-serif: Georgia, "Times New Roman", "Noto Serif", serif;
+  --font-sans: "Be Vietnam Pro", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-serif: "Lora", "Be Vietnam Pro", "Segoe UI", sans-serif;
 }
 
 body.dark {
@@ -47,7 +48,7 @@ body.dark {
 html, body {
   margin: 0; height: 100%; overflow: hidden;
   background: var(--bg-grad); color: var(--text);
-  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-family: var(--font-sans);
 }
 
 button, select, input, textarea {

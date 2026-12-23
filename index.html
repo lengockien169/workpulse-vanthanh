@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0d9488" />
+  <title>WorkPulse — Sơ Đồ Quản Lý Nhân Viên &amp; Tiến Độ</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%230d9488'/><circle cx='32' cy='20' r='8' fill='%23fff'/><circle cx='16' cy='46' r='6' fill='%23fff'/><circle cx='32' cy='46' r='6' fill='%23fff'/><circle cx='48' cy='46' r='6' fill='%23fff'/><path d='M32 28v12M32 34H16v6M32 34h16v6' stroke='%23fff' stroke-width='3' fill='none'/></svg>" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="tb-left">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span class="brand-name">WorkPulse</span>
+      </div>
+      <select id="boardSel" class="board-sel" title="Chuyển bảng dự án / phòng ban"></select>
+      <button class="btn icon-btn" onclick="newBoard()" title="Tạo dự án / không gian mới">+</button>
+      <button class="btn icon-btn" onclick="renameBoard()" title="Đổi tên dự án">✎</button>
+      <button class="btn icon-btn" onclick="deleteBoard()" title="Xóa dự án">🗑</button>
+    </div>
+
+    <nav class="view-tabs" role="tablist">
+      <button class="vtab active" data-view="mindmap" onclick="switchView('mindmap')">🧠 Sơ đồ Đội ngũ</button>
+      <button class="vtab" data-view="dashboard" onclick="switchView('dashboard')">📊 Tổng quan %</button>
+      <button class="vtab" data-view="kanban" onclick="switchView('kanban')">📋 Bảng Kanban</button>
+    </nav>
+
+    <div class="tb-right">
+      <input id="globalSearch" type="search" class="search-in" placeholder="Tìm nhân viên, việc… (Ctrl+F)" />
+      <span id="savedBadge" class="saved-badge">✓ Đã lưu</span>
+      <button class="btn" onclick="shareBoardLink()" title="Tạo link chia sẻ trạng thái hiện tại để mở trên điện thoại / gửi cho nhân viên">🔗 Chia sẻ</button>
+      <button class="btn" onclick="openDataModal()" title="Xuất / Nhập file JSON hoặc báo cáo Markdown">⇅ Dữ liệu</button>
+      <button class="btn icon-btn" onclick="toggleTheme()" title="Đổi giao diện Sáng / Tối">◐</button>
+    </div>
+  </header>
+
+  <!-- Thanh banner khi đang xem link chia sẻ -->
+  <div id="sharedBanner" class="shared-banner" style="display:none;">
+    <span>🔗 Đang xem sơ đồ chia sẻ: <strong id="sharedBoardTitle"></strong></span>
+    <div class="row">
+      <button class="btn pri" onclick="importSharedIntoLocal()">+ Lưu vào máy tôi</button>
+      <button class="btn" onclick="exitSharedPreview()">Quay về bản của tôi</button>
+    </div>
+  </div>
+
+  <!-- GÓC NHÌN 1: SƠ ĐỒ ĐỘI NGŨ (GỐC: TA -> NHÂN VIÊN -> ĐẦU VIỆC) -->
+  <main id="view-mindmap" class="view-pane active">
+    <div class="mm-toolbar">
+      <button class="btn pri sm" onclick="addEmployee()" title="Tạo thêm 1 Nhân viên mới nối trực tiếp từ Gốc">+ Thêm Nhân viên</button>
+      <button class="btn sm" onclick="addTaskToSelected()" title="Phím Tab — Giao đầu việc cho Nhân viên / Nhánh đang chọn">+ Giao việc</button>
+      <button class="btn sm" onclick="addSibling(sel)" title="Phím Enter — Thêm ngang cấp">+ Ngang cấp</button>
+      <button class="btn sm" onclick="toggleCollapse(sel)">Thu / Mở</button>
+      <button class="btn sm danger-txt" onclick="delNode(sel)" title="Phím Delete">Xóa</button>
+      <span class="vsep"></span>
+      <button id="btnUndo" class="btn sm" onclick="undo()" title="Ctrl+Z">↶</button>
+      <button id="btnRedo" class="btn sm" onclick="redo()" title="Ctrl+Y">↷</button>
+      <button id="btnLayoutDir" class="btn sm" onclick="toggleLayoutDir()" title="Đổi kiểu sơ đồ: Ngang (Trái→Phải) hoặc Cây Tổ Chức (Trên→Dưới)">⇄ Sơ đồ Ngang</button>
+      <button class="btn sm" onclick="doAutoLayout()">⇶ Sắp xếp gọn</button>
+      <label class="chk-inline"><input id="chkAuto" type="checkbox" checked /> Tự xếp</label>
+      <span class="grow"></span>
+      <span id="mmStats" class="muted sm-txt"></span>
+      <button class="btn sm" onclick="toggleSideMobile()">Chi tiết</button>
+    </div>
+
+    <div class="mm-body">
+      <div id="stage">
+        <div id="world"><svg id="edges" width="1" height="1"></svg></div>
+        <div id="hint">Bấm <b>+ Thêm Nhân viên</b> để tạo nhân sự nối từ Gốc · Chọn nhân viên rồi bấm <b>Tab</b> để giao việc · <b>nháy đúp</b> để sửa tên · <b>Space</b> đổi trạng thái</div>
+        <div id="keys">
+          <b>Tab</b> giao việc · <b>Enter</b> thêm ngang · <b>F2</b>/nháy đúp sửa · <b>Space</b> trạng thái · <b>Delete</b> xóa · <b>←↑↓→</b> di chuyển · <b>Ctrl+Z/Y</b> hoàn tác
+        </div>
+        <div id="zoomBox">
+          <button class="btn sm" onclick="zoomBy(1/1.2)">−</button>
+          <span id="zoomLbl">100%</span>
+          <button class="btn sm" onclick="zoomBy(1.2)">+</button>
+          <button class="btn sm" onclick="fitView()" title="Căn vừa màn hình">⤢</button>
+        </div>
+      </div>
+
+      <aside id="side">
+        <div class="panel-hdr" style="margin-bottom:0;">
+          <h3 id="sideTitle">Chi tiết</h3>
+          <button class="btn sm mobile-only" onclick="toggleSideMobile()">✕</button>
+        </div>
+        <div class="fld">
+          <label id="sTextLbl">Tên / Nội dung</label>
+          <textarea id="sText" rows="2"></textarea>
+        </div>
+        <div class="fld" id="sRoleWrap" style="display:none;">
+          <label>Vai trò / Chức vụ</label>
+          <input id="sRole" type="text" placeholder="vd: Editor, Designer, Content, Sales…" />
+        </div>
+        <div class="fld" id="sStatusWrap">
+          <label>Trạng thái công việc</label>
+          <div class="seg" id="sStatus">
+            <button data-st="todo">Chưa làm</button>
+            <button data-st="doing">Đang làm</button>
+            <button data-st="done">Xong</button>
+          </div>
+        </div>
+        <div class="fld" id="sPrioWrap">
+          <label>Mức ưu tiên</label>
+          <div class="seg" id="sPrio">
+            <button data-pr="low">Thấp</button>
+            <button data-pr="med">Trung bình</button>
+            <button data-pr="high">Cao</button>
+          </div>
+        </div>
+        <div class="fld" id="sDueWrap">
+          <label>Hạn chót</label>
+          <div class="row">
+            <input id="sDue" type="date" style="flex:1;" />
+            <button class="btn sm" onclick="setField('due','')" title="Bỏ hạn">✕</button>
+          </div>
+        </div>
+        <div class="fld">
+          <label>Màu đại diện</label>
+          <div class="swatches" id="sColors"></div>
+        </div>
+        <div class="fld">
+          <label>Ghi chú / Link sản phẩm</label>
+          <textarea id="sNote" rows="5" placeholder="Yêu cầu chi tiết, link Drive/File nộp, lưu ý…"></textarea>
+        </div>
+        <div class="info" id="sInfo"></div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- GÓC NHÌN 2: DASHBOARD TỔNG QUAN ĐỘI NGŨ -->
+  <main id="view-dashboard" class="view-pane">
+    <div class="dash-wrap">
+      <div class="dash-hero">
+        <div class="dash-ring-card">
+          <svg class="ring-svg" viewBox="0 0 120 120">
+            <circle class="ring-bg" cx="60" cy="60" r="50" />
+            <circle id="dashRingProg" class="ring-fg" cx="60" cy="60" r="50" stroke-dasharray="314.16" stroke-dashoffset="314.16" />
+          </svg>
+          <div class="ring-center">
+            <div id="dashPct" class="ring-pct">0%</div>
+            <div class="ring-sub">Tiến độ toàn đội</div>
+          </div>
+        </div>
+
+        <div class="dash-kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-lbl">Nhân sự / Đầu việc</div>
+            <div id="kpiTotal" class="kpi-val">0</div>
+            <div id="kpiBranches" class="kpi-sub">0 nhân viên</div>
+          </div>
+          <div class="kpi-card kpi-doing">
+            <div class="kpi-lbl">Đang thực hiện</div>
+            <div id="kpiDoing" class="kpi-val">0</div>
+            <div class="kpi-sub">Cần bám sát</div>
+          </div>
+          <div class="kpi-card kpi-done">
+            <div class="kpi-lbl">Đã hoàn thành</div>
+            <div id="kpiDone" class="kpi-val">0</div>
+            <div id="kpiTodoSub" class="kpi-sub">0 chưa làm</div>
+          </div>
+          <div class="kpi-card kpi-late">
+            <div class="kpi-lbl">Trễ hạn / Gấp</div>
+            <div id="kpiLate" class="kpi-val">0</div>
+            <div id="kpiSoonSub" class="kpi-sub">0 sắp đến hạn</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="dash-quick-add">
+        <input id="dashQuickText" type="text" placeholder="Giao nhanh đầu việc mới (Enter để thêm)..." />
+        <select id="dashQuickParent" title="Chọn Nhân viên nhận việc"></select>
+        <select id="dashQuickPrio">
+          <option value="med">Ưu tiên TB</option>
+          <option value="high">Ưu tiên Cao</option>
+          <option value="low">Ưu tiên Thấp</option>
+        </select>
+        <input id="dashQuickDue" type="date" title="Hạn chót (tùy chọn)" />
+        <button class="btn pri" onclick="quickAddFromDashboard()">+ Giao việc</button>
+        <button class="btn" onclick="addEmployee(true)">+ Nhân viên</button>
+      </div>
+
+      <div class="dash-grid-2">
+        <section class="panel-card">
+          <div class="panel-hdr">
+            <h3>Hiệu suất từng Nhân viên</h3>
+            <button class="btn sm" onclick="switchView('mindmap')">Xem Sơ đồ Đội ngũ →</button>
+          </div>
+          <div id="dashBranchList" class="branch-list"></div>
+        </section>
+
+        <section class="panel-card">
+          <div class="panel-hdr">
+            <h3>Việc cần giám sát (Trễ hạn · Đang làm · Ưu tiên cao)</h3>
+            <button class="btn sm" onclick="switchView('kanban')">Mở Kanban →</button>
+          </div>
+          <div id="dashFocusList" class="focus-list"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- GÓC NHÌN 3: BẢNG KANBAN KÉO-THẢ 3 CỘT -->
+  <main id="view-kanban" class="view-pane">
+    <div class="kb-wrap">
+      <div class="kb-bar">
+        <div class="row">
+          <label class="muted sm-txt">Nhân viên:</label>
+          <select id="kbBranchFilter" onchange="renderKanban()"></select>
+          <select id="kbPrioFilter" onchange="renderKanban()">
+            <option value="">Mọi ưu tiên</option>
+            <option value="high">Ưu tiên Cao</option>
+            <option value="med">Ưu tiên TB</option>
+            <option value="low">Ưu tiên Thấp</option>
+          </select>
+        </div>
+        <span class="muted sm-txt">Kéo thả thẻ giữa 3 cột hoặc bấm mũi tên để cập nhật tiến độ tức thì</span>
+      </div>
+
+      <div class="kb-cols">
+        <section class="kb-col" data-status="todo" ondragover="kbAllowDrop(event)" ondragleave="kbDragLeave(event)" ondrop="kbDrop(event,'todo')">
+          <div class="kb-col-hdr">
+            <span><i class="dot todo"></i> Chưa làm</span>
+            <span id="kbCntTodo" class="pill">0</span>
+          </div>
+          <div id="kbListTodo" class="kb-list"></div>
+          <button class="kb-add-btn" onclick="kbQuickAdd('todo')">+ Giao việc Chưa làm</button>
+        </section>
+
+        <section class="kb-col" data-status="doing" ondragover="kbAllowDrop(event)" ondragleave="kbDragLeave(event)" ondrop="kbDrop(event,'doing')">
+          <div class="kb-col-hdr">
+            <span><i class="dot doing"></i> Đang làm</span>
+            <span id="kbCntDoing" class="pill">0</span>
+          </div>
+          <div id="kbListDoing" class="kb-list"></div>
+          <button class="kb-add-btn" onclick="kbQuickAdd('doing')">+ Giao việc Đang làm</button>
+        </section>
+
+        <section class="kb-col" data-status="done" ondragover="kbAllowDrop(event)" ondragleave="kbDragLeave(event)" ondrop="kbDrop(event,'done')">
+          <div class="kb-col-hdr">
+            <span><i class="dot done"></i> Đã xong</span>
+            <span id="kbCntDone" class="pill">0</span>
+          </div>
+          <div id="kbListDone" class="kb-list"></div>
+          <button class="kb-add-btn" onclick="kbQuickAdd('done')">+ Ghi nhận Đã xong</button>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- MODAL XUẤT / NHẬP DỮ LIỆU -->
+  <div id="dataModal" class="modal-bg" onclick="closeDataModal()">
+    <div class="modal-card" onclick="event.stopPropagation()">
+      <div class="panel-hdr">
+        <h3>Xuất / Nhập &amp; Sao lưu dữ liệu</h3>
+        <button class="btn sm" onclick="closeDataModal()">✕</button>
+      </div>
+      <p class="muted sm-txt" style="margin:0 0 12px;">Dữ liệu tự lưu trên trình duyệt. Xuất file JSON để sao lưu, hoặc bấm <b>🔗 Chia sẻ</b> để gửi link trạng thái cho nhân viên / mở trên điện thoại.</p>
+      <div class="modal-actions">
+        <button class="btn pri" onclick="exportCurrentJson()">⬇ Xuất dự án hiện tại (.json)</button>
+        <button class="btn" onclick="exportAllJson()">⬇ Sao lưu tất cả (.json)</button>
+        <button class="btn" onclick="exportMarkdown()">⬇ Xuất báo cáo Markdown (.md)</button>
+        <button class="btn" onclick="triggerImportJson()">⬆ Nhập từ file (.json)</button>
+      </div>
+    </div>
+  </div>
+
+  <input id="fileIn" type="file" accept=".json,application/json" style="display:none" />
+  <div id="toast"></div>
+  <script src="./app.js"></script>
+</body>
+</html>
